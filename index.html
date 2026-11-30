@@ -508,6 +508,9 @@ async function logout(){
   if(db)await db.auth.signOut();
  }finally{
   currentUser=null;
+  document.getElementById("complaintList").replaceChildren();
+  document.getElementById("complaintStatus").textContent="";
+  for(const id of ["complaintCategory","complaintSubject","complaintDetails"])document.getElementById(id).value="";
   viewerPeople=new Map();performanceEmployeeNames={};
   currentRole="employee";
   canApproveRequests=false;
@@ -927,7 +930,7 @@ async function loadComplaints(){
  document.getElementById("complaintForm").classList.toggle("hidden",role!=="employee");
  status.textContent="Loading complaints…";
  try{
- let q=getClient().from("hr_complaints").select("id,employee_id,category,subject,details,status,resolution,created_at").order("created_at",{ascending:false});
+ let q=getClient().from("hr_complaints").select("id,employee_id,category,subject,details,status,resolution,created_at,seen_at,seen_by").order("created_at",{ascending:false});
  if(role==="employee")q=q.eq("employee_id",uid);
  const {data,error}=await q;if(error)throw error;
  let names=new Map();if(role!=="employee"){try{names=await viewerNames();}catch(e){}}
@@ -937,6 +940,7 @@ async function loadComplaints(){
  const heading=document.createElement("strong");heading.textContent=c.subject+" — "+c.status;row.append(heading);
  const p=document.createElement("p");p.textContent=c.category+" | "+(role==="employee"?"":(names.get(c.employee_id)?.full_name||c.employee_id)+" | ")+(c.created_at||"").slice(0,10);row.append(p);
  const detail=document.createElement("p");detail.textContent=c.details;row.append(detail);
+ const seenStatus=document.createElement("p");seenStatus.className="small muted";seenStatus.textContent=c.seen_at?"Seen on "+new Date(c.seen_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"Not yet seen";row.append(seenStatus);
  if(c.resolution){const p=document.createElement("p");p.textContent="Resolution: "+c.resolution;row.append(p);}
  const messages=document.createElement("div");row.append(messages);
  const {data:thread,error:threadError}=await getClient().from("hr_complaint_messages").select("sender_id,message,created_at").eq("complaint_id",c.id).order("created_at");
@@ -948,7 +952,7 @@ async function loadComplaints(){
  const send=document.createElement("button");send.textContent="Send reply";send.onclick=async()=>{if(!reply.value.trim()||currentUser?.id!==uid)return;send.disabled=true;try{const {error}=await getClient().from("hr_complaint_messages").insert({complaint_id:c.id,sender_id:uid,message:reply.value.trim()});if(error)throw error;await loadComplaints();}catch(e){status.textContent="Reply failed: "+e.message;send.disabled=false;}};row.append(send);
  }
  if(role==="hr"||role==="viewer"){
- const seen=document.createElement("button");seen.textContent="Mark seen";seen.onclick=()=>updateComplaint(c.id,{seen_at:new Date().toISOString(),seen_by:uid});row.append(seen);
+ const seen=document.createElement("button");seen.textContent=c.seen_at?"Seen":"Mark seen";seen.disabled=Boolean(c.seen_at);seen.onclick=async()=>{seen.disabled=true;await updateComplaint(c.id,{seen_at:new Date().toISOString(),seen_by:uid});if(seen.isConnected)seen.disabled=false;};row.append(seen);
  }
  list.append(row);
  }
@@ -958,7 +962,7 @@ async function loadComplaints(){
 async function updateComplaint(id,changes){
  if(!["hr","viewer"].includes(currentRole))return;
  const status=document.getElementById("complaintStatus");
- try{const {error}=await getClient().from("hr_complaints").update(changes).eq("id",id);if(error)throw error;await loadComplaints();}catch(e){status.textContent="Update failed: "+e.message;}
+ try{const {error}=await getClient().from("hr_complaints").update(changes).eq("id",id).select("id").single();if(error)throw error;await loadComplaints();}catch(e){status.textContent="Update failed: "+e.message;}
 }
 </script>
 </body>
