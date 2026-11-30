@@ -943,11 +943,11 @@ async function loadComplaints(){
  if(currentUser?.id!==uid)return;
  if(threadError)messages.textContent="Messages unavailable: "+threadError.message;
  else for(const m of thread||[]){const p=document.createElement("p");p.textContent=(m.sender_id===uid?"You":m.sender_id===c.employee_id?"Employee":"HR")+": "+m.message;messages.append(p);}
- if(role!=="viewer"){
+ if(["employee","hr","viewer"].includes(role)){
  const reply=document.createElement("textarea");reply.placeholder="Write a reply";reply.maxLength=5000;row.append(reply);
  const send=document.createElement("button");send.textContent="Send reply";send.onclick=async()=>{if(!reply.value.trim()||currentUser?.id!==uid)return;send.disabled=true;try{const {error}=await getClient().from("hr_complaint_messages").insert({complaint_id:c.id,sender_id:uid,message:reply.value.trim()});if(error)throw error;await loadComplaints();}catch(e){status.textContent="Reply failed: "+e.message;send.disabled=false;}};row.append(send);
  }
- if(role==="hr"){
+ if(role==="hr"||role==="viewer"){
  const seen=document.createElement("button");seen.textContent="Mark seen";seen.onclick=()=>updateComplaint(c.id,{seen_at:new Date().toISOString(),seen_by:uid});row.append(seen);
  }
  list.append(row);
@@ -956,7 +956,7 @@ async function loadComplaints(){
  }catch(e){status.textContent="Unable to load complaints: "+e.message;}
 }
 async function updateComplaint(id,changes){
- if(currentRole!=="hr")return;
+ if(!["hr","viewer"].includes(currentRole))return;
  const status=document.getElementById("complaintStatus");
  try{const {error}=await getClient().from("hr_complaints").update(changes).eq("id",id);if(error)throw error;await loadComplaints();}catch(e){status.textContent="Update failed: "+e.message;}
 }
