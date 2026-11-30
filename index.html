@@ -66,6 +66,22 @@ input:focus,textarea:focus,select:focus{outline:2px solid #5475d7;outline-offset
 @media(max-width:600px){main{padding:12px;margin:12px auto}.card{padding:17px;border-radius:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{padding:13px}.tile strong{font-size:18px}nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}nav button{padding:11px 8px;font-size:13px}header{padding:20px 16px}.login{margin:25px auto}}
 @media(max-width:340px){.grid{grid-template-columns:1fr}}
 
+
+/* Premium responsive workspace */
+#appPage{--navwidth:230px}
+#navigation button{display:flex;align-items:center;gap:10px;text-align:left;justify-content:flex-start}
+.nav-icon{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#navigation button .nav-label{flex:1;min-width:0}
+#navigation button[aria-current="page"]{background:linear-gradient(120deg,#244fc9,#6744bb);color:white}
+#appPage>.card:first-child:after{content:"";position:absolute;right:-55px;top:-95px;width:230px;height:230px;border:35px solid #ffffff12;border-radius:50%;pointer-events:none}
+.card{box-shadow:0 12px 35px #243d7410}
+.tile{position:relative;overflow:hidden;min-height:105px}
+.tile:after{content:"";position:absolute;width:80px;height:80px;border-radius:50%;right:-28px;bottom:-35px;background:currentColor;opacity:.06;pointer-events:none}
+.login{padding:32px;box-shadow:0 20px 65px #28458a20}
+.login:before{content:"P";display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#244fc9,#7651c8);color:white;font-size:28px;font-weight:800;margin-bottom:20px;box-shadow:0 8px 18px #244fc930}
+@media(min-width:900px){main{max-width:1320px}#appPage{display:grid;grid-template-columns:var(--navwidth) minmax(0,1fr);gap:18px;align-items:start}#appPage>.card:first-child{grid-column:2;grid-row:1;margin:0}#navigation{grid-column:1;grid-row:1/span 30;position:sticky;top:16px;display:flex;flex-direction:column;gap:7px;background:white;padding:14px;border:1px solid #dce5f4;border-radius:20px;margin:0;box-shadow:0 12px 35px #243d7410}#navigation:before{content:"WORKSPACE";font-size:11px;letter-spacing:.13em;font-weight:800;color:#64748b;padding:9px}#appPage>.section,#appPage>.card:not(:first-child){grid-column:2;min-width:0}#navigation button.secondary:not([aria-current="page"]){background:#f6f8fd;border-color:transparent;color:#344a78}}
+@media(max-width:899px){#navigation{grid-template-columns:repeat(2,minmax(0,1fr))}#navigation button{font-size:12px;padding:10px;gap:7px}.nav-icon{width:18px;height:18px}}
+@media(prefers-reduced-motion:no-preference){button{transition:background .18s,box-shadow .18s,transform .18s}button:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 5px 13px #244fc91a}.section.active{animation:panel-enter .22s ease-out}@keyframes panel-enter{from{opacity:.6;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}}
 </style>
 </head>
 <body>
@@ -267,6 +283,9 @@ function getClient(){
  return db;
 }
 
+const navPaths={overview:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",employees:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M22 21v-2a4 4 0 0 0-3-4",attendance:"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20 M12 6v6l4 2",performance:"M3 3v18h18 M7 15l5-5 4 3 5-7",complaints:"M21 11a8 8 0 0 1-8 8H7l-5 3 2-6a8 8 0 0 1 7-13h2a8 8 0 0 1 8 8z M8 10h8 M8 14h5",approvals:"M9 12l2 2 5-5 M5 3h14v18H5z",salary:"M4 5h16v14H4z M8 12h8 M12 8v8",leave:"M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18",documents:"M6 3h8l4 4v14H6z M14 3v5h4 M9 13h6 M9 17h6"};
+function navIcon(id){const key=({viewerDirectory:"employees",viewerAttendance:"attendance",viewerLeaves:"leave",viewerSalary:"salary",viewerPerformance:"performance",requests:"approvals",incentives:"salary"})[id]||id;const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("class","nav-icon");svg.setAttribute("aria-hidden","true");p.setAttribute("d",navPaths[key]||navPaths.documents);svg.append(p);return svg;}
+
 async function login(){
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
@@ -366,7 +385,7 @@ document.getElementById("joiningSectionValue").textContent = joining;
  modules.forEach(([id,label])=>{
   const button=document.createElement("button");
   button.className="secondary";
-  button.textContent=label;
+  const labelNode=document.createElement('span');labelNode.className='nav-label';labelNode.textContent=label;button.append(navIcon(id),labelNode);
   button.dataset.section=id;
   button.onclick=()=>showSection(id);
   document.getElementById("navigation").appendChild(button);
