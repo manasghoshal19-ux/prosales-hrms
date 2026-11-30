@@ -186,6 +186,10 @@ nav button{font-size:13px}
 </div>
 </div>
 
+<div id="complaints" class="section">
+<div class="card"><h2>HR Complaint</h2><p class="small muted">Confidential: visible to the submitting employee, HR and authorized viewer.</p>
+<div id="complaintForm"><label>Category</label><input id="complaintCategory" maxlength="100" placeholder="e.g. Salary, Attendance, Workplace"><label>Subject</label><input id="complaintSubject" maxlength="200"><label>Details</label><textarea id="complaintDetails" maxlength="5000"></textarea><button id="complaintSubmit" onclick="submitComplaint()">Submit Complaint</button></div>
+<button class="secondary" onclick="loadComplaints()">Refresh</button><p id="complaintStatus" aria-live="polite"></p><div id="complaintList"></div></div></div>
 <div id="documents" class="section">
 <div class="card">
 <h2>Employee Documents</h2>
@@ -323,6 +327,7 @@ document.getElementById("joiningSectionValue").textContent = joining;
   modules.splice(1,0,["employees","Employees"]);
   document.getElementById("leave").classList.add("hidden");
  }
+ modules.push(["complaints","HR Complaint"]);
  if(canApproveRequests)modules.push(["approvals","Approvals"]);
 
  document.getElementById("navigation").innerHTML="";
@@ -494,6 +499,7 @@ function showSection(id){
  });
  const target=document.getElementById(id);
  if(target)target.classList.add("active");
+ if(id==="complaints")loadComplaints();
  if(id==="approvals"&&canApproveRequests){loadHrLeaveRequests();loadHrAttendanceRequests();}
 }
 
@@ -904,6 +910,56 @@ async function loadViewerLeaves(){
 }
 
 restoreSession();
+
+async function submitComplaint(){
+ const status=document.getElementById("complaintStatus"),btn=document.getElementById("complaintSubmit");
+ if(!currentUser||currentRole!=="employee")return;
+ const fields=["complaintCategory","complaintSubject","complaintDetails"].map(id=>document.getElementById(id));
+ const [category,subject,details]=fields.map(el=>el.value.trim());
+ if(!category||!subject||!details){status.textContent="Complete all fields.";return;}
+ btn.disabled=true;
+ try{const {error}=await getClient().from("hr_complaints").insert({employee_id:currentUser.id,category,subject,details});if(error)throw error;fields.forEach(el=>el.value="");await loadComplaints();status.textContent="Complaint submitted.";}catch(e){status.textContent="Not submitted: "+e.message;}finally{btn.disabled=false;}
+}
+async function loadComplaints(){
+ const status=document.getElementById("complaintStatus"),list=document.getElementById("complaintList");
+ list.replaceChildren();if(!currentUser)return;
+ const uid=currentUser.id,role=currentRole;
+ document.getElementById("complaintForm").classList.toggle("hidden",role!=="employee");
+ status.textContent="Loading complaints…";
+ try{
+ let q=getClient().from("hr_complaints").select("id,employee_id,category,subject,details,status,resolution,created_at").order("created_at",{ascending:false});
+ if(role==="employee")q=q.eq("employee_id",uid);
+ const {data,error}=await q;if(error)throw error;
+ let names=new Map();if(role!=="employee"){try{names=await viewerNames();}catch(e){}}
+ if(currentUser?.id!==uid)return;
+ for(const c of data||[]){
+ const row=document.createElement("div");row.className="request-row";
+ const heading=document.createElement("strong");heading.textContent=c.subject+" — "+c.status;row.append(heading);
+ const p=document.createElement("p");p.textContent=c.category+" | "+(role==="employee"?"":(names.get(c.employee_id)?.full_name||c.employee_id)+" | ")+(c.created_at||"").slice(0,10);row.append(p);
+ const detail=document.createElement("p");detail.textContent=c.details;row.append(detail);
+ if(c.resolution){const p=document.createElement("p");p.textContent="Resolution: "+c.resolution;row.append(p);}
+ const messages=document.createElement("div");row.append(messages);
+ const {data:thread,error:threadError}=await getClient().from("hr_complaint_messages").select("sender_id,message,created_at").eq("complaint_id",c.id).order("created_at");
+ if(currentUser?.id!==uid)return;
+ if(threadError)messages.textContent="Messages unavailable: "+threadError.message;
+ else for(const m of thread||[]){const p=document.createElement("p");p.textContent=(m.sender_id===uid?"You":m.sender_id===c.employee_id?"Employee":"HR")+": "+m.message;messages.append(p);}
+ if(role!=="viewer"){
+ const reply=document.createElement("textarea");reply.placeholder="Write a reply";reply.maxLength=5000;row.append(reply);
+ const send=document.createElement("button");send.textContent="Send reply";send.onclick=async()=>{if(!reply.value.trim()||currentUser?.id!==uid)return;send.disabled=true;try{const {error}=await getClient().from("hr_complaint_messages").insert({complaint_id:c.id,sender_id:uid,message:reply.value.trim()});if(error)throw error;await loadComplaints();}catch(e){status.textContent="Reply failed: "+e.message;send.disabled=false;}};row.append(send);
+ }
+ if(role==="hr"){
+ const seen=document.createElement("button");seen.textContent="Mark seen";seen.onclick=()=>updateComplaint(c.id,{seen_at:new Date().toISOString(),seen_by:uid});row.append(seen);
+ }
+ list.append(row);
+ }
+ status.textContent=data?.length?"":"No complaints.";
+ }catch(e){status.textContent="Unable to load complaints: "+e.message;}
+}
+async function updateComplaint(id,changes){
+ if(currentRole!=="hr")return;
+ const status=document.getElementById("complaintStatus");
+ try{const {error}=await getClient().from("hr_complaints").update(changes).eq("id",id);if(error)throw error;await loadComplaints();}catch(e){status.textContent="Update failed: "+e.message;}
+}
 </script>
 </body>
 </html>
