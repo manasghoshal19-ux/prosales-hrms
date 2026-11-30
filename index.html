@@ -34,6 +34,38 @@ nav button{font-size:13px}
 .section.active{display:block}
 .small{font-size:13px}
 .request-status{display:inline-block;padding:5px 11px;border-radius:20px;font-weight:bold;font-size:12px;background:#e9eef6;color:#34465d}.request-status.approved{background:#dcfce7;color:#166534}.request-status.rejected{background:#fee2e2;color:#991b1b}.request-status.pending{background:#fef3c7;color:#92400e}.request-row{border:1px solid #e0e7f2;border-radius:12px;padding:15px;margin:10px 0;background:#f8fafc}.request-row p{margin:7px 0}footer{text-align:center;padding:25px;color:#718096;font-size:12px}
+
+/* PROSALES corporate visual refresh */
+:root{--ink:#17254b;--blue:#244fc9;--purple:#6942b5;--teal:#087c82;--surface:#fff}
+body{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:linear-gradient(145deg,#eaf1ff 0%,#f6f3ff 48%,#e9f8f6 100%);min-height:100vh;color:var(--ink)}
+header{background:linear-gradient(115deg,#142d72,#2857c9 62%,#6539a6);padding:24px max(20px,calc((100% - 1070px)/2));box-shadow:0 8px 24px #243d742b}
+.brand{font-size:clamp(18px,3vw,25px);letter-spacing:-.025em;line-height:1.25}.sub{color:#e2eaff;letter-spacing:.08em;font-size:10px;line-height:1.6}
+main{margin:22px auto;padding:16px}.card{border:1px solid #dce5f4;border-radius:20px;box-shadow:0 8px 24px #273e7510;padding:24px}
+#appPage>.card:first-child{background:linear-gradient(120deg,#163d99,#365dc8 60%,#6942b5);color:white;border:0;position:relative;overflow:hidden}
+#appPage>.card:first-child .muted{color:#e2eaff;overflow-wrap:anywhere}
+#appPage>.card:first-child button{background:#fff;color:#23449b}
+#welcome{font-size:clamp(23px,4vw,34px);letter-spacing:-.035em;line-height:1.2}
+h2{color:#203c82;letter-spacing:-.025em;margin-top:0}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:18px 0}
+nav button.secondary{margin:0;min-height:48px;border-radius:12px;background:#e3ebff;color:#23479f;border:1px solid #d1ddfa;line-height:1.3}
+nav button.secondary:nth-child(3n+2){background:#eee7ff;color:#56349b;border-color:#e0d4fc}
+nav button.secondary:nth-child(3n){background:#dff5f2;color:#08666c;border-color:#c4e9e5}
+nav button.secondary:focus-visible,button:focus-visible{outline:3px solid #e49b27;outline-offset:3px}
+nav button.secondary[aria-current="page"]{background:#244fc9;color:white;border-color:#244fc9;box-shadow:0 4px 12px #244fc930}
+button{background:linear-gradient(110deg,#244fc9,#5342b5);border-radius:11px;min-height:44px}
+button.secondary{background:#e5edff;color:#23479f}
+.tile{background:linear-gradient(135deg,#edf3ff,#dce8ff);border:1px solid #cfddfa;border-left:4px solid #3765d5;color:#203c82;border-radius:15px}
+.tile:nth-child(4n+2){background:linear-gradient(135deg,#e6f9f5,#d3f1eb);border-color:#bfe8df;border-left-color:#07847f;color:#075e60}
+.tile:nth-child(4n+3){background:linear-gradient(135deg,#f3edff,#e9dfff);border-color:#dfd2fa;border-left-color:#7950c4;color:#54338e}
+.tile:nth-child(4n+4){background:linear-gradient(135deg,#fff6e5,#ffedcc);border-color:#f3dfb8;border-left-color:#bd7b15;color:#81500d}
+.tile strong{font-size:clamp(18px,3vw,25px);overflow-wrap:anywhere}.tile .muted{color:inherit}
+input,textarea,select{background:#fbfcff;border:1px solid #cbd7ee;border-radius:11px;color:#17254b;max-width:100%}
+input:focus,textarea:focus,select:focus{outline:2px solid #5475d7;outline-offset:1px}
+.request-row{background:#f7f9ff;border-color:#dce5f4;border-radius:14px;overflow-wrap:anywhere}
+.login{border-top:5px solid #365dc8}.login h1{color:#23479f}.login #loginButton{width:100%;margin-top:18px}
+@media(max-width:600px){main{padding:12px;margin:12px auto}.card{padding:17px;border-radius:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{padding:13px}.tile strong{font-size:18px}nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}nav button{padding:11px 8px;font-size:13px}header{padding:20px 16px}.login{margin:25px auto}}
+@media(max-width:340px){.grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -335,6 +367,7 @@ document.getElementById("joiningSectionValue").textContent = joining;
   const button=document.createElement("button");
   button.className="secondary";
   button.textContent=label;
+  button.dataset.section=id;
   button.onclick=()=>showSection(id);
   document.getElementById("navigation").appendChild(button);
  });
@@ -494,6 +527,7 @@ async function savePerformance(){
 }
 
 function showSection(id){
+ document.querySelectorAll("#navigation button").forEach(b=>{if(b.dataset.section===id)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
  document.querySelectorAll(".section").forEach(el=>{
   el.classList.remove("active");
  });
