@@ -194,7 +194,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid #5475d7;outline-offset
 <p><b>Office radius:</b> 100 metres (verified against office server)</p><button class="secondary" type="button" onclick="checkGps()">Check My GPS Location</button><p id="gpsStatus" class="small muted" aria-live="polite"></p><p id="attendanceHistory" class="small muted"></p>
 <button id="officeCheckInButton" type="button" onclick="recordOfficeAttendance('in')">Office Check-In</button>
 <button id="officeCheckOutButton" type="button" onclick="recordOfficeAttendance('out')">Office Check-Out</button>
-<button class="secondary" type="button" onclick="document.getElementById('attendanceRequestType').value='remote';document.getElementById('attendanceRequestCard').scrollIntoView({behavior:'smooth',block:'start'})">Request Remote Attendance</button>
+<button id="remoteAttendanceShortcut" class="secondary" type="button" onclick="document.getElementById('attendanceRequestType').value='remote';document.getElementById('attendanceRequestCard').scrollIntoView({behavior:'smooth',block:'start'})">Request Remote Attendance</button>
 <p class="muted small">Office attendance requires login, location permission and server-side GPS validation. Device GPS can be spoofed, so this is not tamper-proof proof of physical presence. Remote attendance requests require HR or ADM002 approval; submitting a request does not automatically record attendance.</p>
 </div>
 </div>
@@ -264,6 +264,7 @@ const SUPABASE_KEY = "sb_publishable_0NPAnLOJoEsaP3-8JdWJFw__6_tSvTd";
 let db = null;
 let currentUser = null;
 let currentRole = "employee";
+let canRecordOwnAttendance = false;
 let canApproveRequests = false;
 
 function message(text){
@@ -329,6 +330,8 @@ async function loadUser(user){
 
  currentUser=user;
  currentRole=data.role==="hr"?"hr":data.role==="viewer"?"viewer":"employee";
+ canRecordOwnAttendance=currentRole!=="viewer" || data.employee_code==="ADM002";
+ document.getElementById("remoteAttendanceShortcut").classList.toggle("hidden",currentRole!=="employee");
  canApproveRequests=false;
  try { const check=await client.rpc("can_approve_requests"); if(!check.error)canApproveRequests=check.data===true; } catch(e) { console.warn("Approval access check failed",e); }
  document.getElementById("leave").classList.toggle("hidden",currentRole!=="employee");
@@ -362,7 +365,7 @@ document.getElementById("salarySectionValue").textContent = salary;
 document.getElementById("joiningSectionValue").textContent = joining;
   
  const modules=currentRole==="viewer"?[
-  ["overview","Dashboard"],["viewerDirectory","Employees"],["viewerAttendance","Attendance Reports"],["viewerLeaves","Leave Reports"],["performance","Target Reports"],["viewerSalary","Salary Reports"]
+  ["overview","Dashboard"],...(canRecordOwnAttendance?[["attendance","My Attendance"]]:[]),["viewerDirectory","Employees"],["viewerAttendance","Attendance Reports"],["viewerLeaves","Leave Reports"],["performance","Target Reports"],["viewerSalary","Salary Reports"]
  ]:[
   ["overview","Dashboard"],
   ["attendance","Attendance"],
@@ -566,6 +569,7 @@ async function logout(){
   for(const id of ["complaintCategory","complaintSubject","complaintDetails"])document.getElementById(id).value="";
   viewerPeople=new Map();performanceEmployeeNames={};
   currentRole="employee";
+  canRecordOwnAttendance=false;
   canApproveRequests=false;
   document.getElementById("appPage").classList.add("hidden");
   document.getElementById("loginPage").classList.remove("hidden");
@@ -665,7 +669,7 @@ async function recordOfficeAttendance(action){
  const status=document.getElementById("gpsStatus");
  const inButton=document.getElementById("officeCheckInButton");
  const outButton=document.getElementById("officeCheckOutButton");
- if(!currentUser || currentRole==="viewer"){status.textContent="An employee or HR login is required.";return;}
+ if(!currentUser || !canRecordOwnAttendance){status.textContent="This account is not authorized to record attendance.";return;}
  if(!navigator.geolocation){status.textContent="GPS is unavailable on this device.";return;}
  const button=action==="in"?inButton:outButton;
  const rpc=action==="in"?"office_check_in":"office_check_out";
